@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Ultra Eye Disease Diagnostic System</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128065;</text></svg>">
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+    <h1>
+        <span class="icon">&#128065;</span>
+        AI Ultra Eye Disease Diagnostic System
+    </h1>
+    <div class="header-status">
+        <span class="status-dot"></span>
+        <span id="server-status">Connecting...</span>
+    </div>
+</header>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <div id="loading-text">Processing...</div>
+</div>
+
+<!-- Main Container -->
+<div class="main-container">
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <button class="tab-btn active" data-tab="tab-upload">&#128196; Image Upload</button>
+        <button class="tab-btn" data-tab="tab-webcam">&#128247; Webcam Scan</button>
+        <button class="tab-btn" data-tab="tab-history">&#128203; Scan History</button>
+    </div>
+
+    <!-- ==================== IMAGE UPLOAD TAB ==================== -->
+    <div id="tab-upload" class="tab-content active">
+        <div class="grid-2">
+            <!-- Left Column: Upload -->
+            <div>
+                <div class="card">
+                    <div class="card-title">Upload Eye Image</div>
+                    <div class="patient-input">
+                        <label for="patient-id">Patient ID:</label>
+                        <input type="text" id="patient-id" placeholder="e.g. P-001 (optional)">
+                    </div>
+                    <div class="upload-area" id="upload-area">
+                        <div class="upload-icon">&#128228;</div>
+                        <p>Click or drag an image here to analyze</p>
+                        <p class="upload-hint">Supports: JPG, PNG, BMP, TIFF</p>
+                    </div>
+                    <input type="file" id="file-input" accept="image/*" style="display:none">
+                    <div style="display:flex;gap:10px;margin-top:16px;">
+                        <button class="btn btn-success" onclick="generateReport()">&#128196; Generate PDF Report</button>
+                        <button class="btn btn-primary hidden" id="download-report-btn">&#128229; Download Report</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Uploaded Image Preview</div>
+                    <div class="image-display" id="upload-preview">
+                        <div class="image-placeholder">No image uploaded yet</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div id="results-section">
+                <div class="card">
+                    <div class="card-title">Analysis Results</div>
+                    <div class="grid-2">
+                        <div id="left-eye-result">
+                            <div class="image-placeholder">Left eye results will appear here</div>
+                        </div>
+                        <div id="right-eye-result">
+                            <div class="image-placeholder">Right eye results will appear here</div>
+                        </div>
+                    </div>
+                    <div id="comparison-result"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== WEBCAM TAB ==================== -->
+    <div id="tab-webcam" class="tab-content">
+        <div class="grid-2">
+            <!-- Left: Webcam Feed -->
+            <div>
+                <div class="card">
+                    <div class="card-title">Live Webcam Feed</div>
+                    <div class="webcam-container">
+                        <video id="webcam-video" autoplay playsinline></video>
+                        <div class="webcam-overlay" id="webcam-overlay-text">Camera Off</div>
+                    </div>
+                    <div class="webcam-controls">
+                        <button class="btn btn-primary" id="webcam-start-btn" onclick="startWebcam()">&#9654; Start Camera</button>
+                        <button class="btn btn-danger hidden" id="webcam-stop-btn" onclick="stopWebcam()">&#9632; Stop</button>
+                        <button class="btn btn-success hidden" id="webcam-capture-btn" onclick="captureAndAnalyze()">&#128248; Capture & Analyze</button>
+                        <button class="btn btn-outline" id="webcam-continuous-btn" onclick="startContinuousAnalysis()">&#9881; Continuous</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Quick Report</div>
+                    <div class="patient-input">
+                        <label for="webcam-patient-id">Patient ID:</label>
+                        <input type="text" id="webcam-patient-id" placeholder="e.g. P-002 (optional)">
+                    </div>
+                    <button class="btn btn-success" onclick="generateWebcamReport()">&#128196; Generate Report from Webcam</button>
+                </div>
+            </div>
+
+            <!-- Right: Results -->
+            <div>
+                <div class="card">
+                    <div class="card-title">Real-Time Analysis</div>
+                    <div id="webcam-results">
+                        <div class="image-placeholder">Start the webcam and capture a frame to see results</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HISTORY TAB ==================== -->
+    <div id="tab-history" class="tab-content">
+        <div class="card">
+            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+                Scan History
+                <button class="btn btn-outline" onclick="loadHistory()" style="font-size:0.8rem;">&#8635; Refresh</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Date/Time</th>
+                            <th>Left Eye</th>
+                            <th>Right Eye</th>
+                            <th>Report</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body">
+                        <tr>
+                            <td colspan="5" style="text-align:center;padding:40px;">
+                                <div class="empty-state">
+                                    <div class="empty-icon">&#128203;</div>
+                                    <p>No scan history yet.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
